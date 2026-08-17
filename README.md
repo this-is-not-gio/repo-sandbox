@@ -20,7 +20,7 @@ Scripts use raw `playwright` (not `@playwright/test`) and launch a real, visible
    npm install
    ```
 5. **Get the staging credentials and portal URLs** for each actor (company admin, division manager, action officer, supervisor, deputy commissioner, IC commissioner) from whoever owns the Kora ERP staging environment on your team — these are not stored in the repo.
-6. **Create a `.env` file** in the project root (see [Setup](#setup) below for the full list of variables) and fill in the values from step 5.
+6. **Copy `.env.example` to `.env`** (`cp .env.example .env`) and fill in the values from step 5.
 7. **Make sure you're on a machine with a display** — `headless: false` means it needs an actual desktop session (local machine or a VM with a graphical session/RDP), not a headless CI runner or plain SSH shell.
 8. **Run the full workflow:**
    ```bash
@@ -42,24 +42,10 @@ If login fails for a specific actor, double check you used that actor's credenti
 npm install
 ```
 
-Create a `.env` file in the project root with:
+Copy `.env.example` to `.env` and fill in the real values:
 
-```
-STAFF_ENDPOINT=
-CLIENT_ENDPOINT=
-ADMIN_ENDPOINT=
-
-ACC_COMPANY_ADMIN_EMAIL=
-COMPANY_ADMIN_PASSWORD=
-
-ACC_DIVISION_MANAGER_EMAIL=
-ACC_ACTION_OFFICER_EMAIL=
-ACC_SUPERVISOR_EMAIL=
-ACC_DEPUTY_COMMISSIONER_EMAIL=
-ACC_COMMISSIONER_EMAIL=
-PASSWORD=
-
-COMPANY_NAME=
+```bash
+cp .env.example .env
 ```
 
 - `STAFF_ENDPOINT` / `CLIENT_ENDPOINT` / `ADMIN_ENDPOINT` are base portal URLs — scripts append `/login`.
