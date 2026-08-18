@@ -92,7 +92,7 @@ async function company_admin_apply_for_certificate_of_authority(page, companyEma
 
     await page.getByRole('button', { name: 'List of Officers PDF format' }).click();
     await page.getByRole('button', { name: 'Select from list' }).click();
-    await page.getByRole('menuitem', { name: 'Hello Talingdan' }).click();
+    await page.getByRole('menuitem', { name: process.env.COMPANY_INCORPORATOR }).click();
     //await page.getByRole('button', { name: 'Upload', description: 'CV is required' }).click();
     await page.locator('input[type="file"]').first().setInputFiles(genericFile);
     //await page.getByRole('button', { name: 'Upload', description: 'ITR (Last 3 Years) is required' }).first().click()
