@@ -2,10 +2,14 @@
 
 Playwright-based browser automation for the **Certificate of Authority (CoA) pre-licensing workflow** on the Kora ERP licensing platform (`licensing-staff.dev.kora-erp.ai` and its client/admin portal equivalents).
 
-This is an internal ops/QA tool, not application code. It drives real staging environments end-to-end through every actor in the approval chain:
+This is an internal ops/QA tool, not application code. It drives real staging environments end-to-end through two chained phases:
 
 ```
-Company Admin → Division Manager → Action Officer → Supervisor → Deputy Commissioner → IC Commissioner
+Pre-Licensing:  Company Admin → Division Manager → Action Officer → Supervisor →
+                Company Admin (fee + on-site date) → Supervisor → Division Manager →
+                Deputy Commissioner → IC Commissioner
+Evaluation:     Action/Evaluation Officer → Supervisor → Division Manager →
+                Deputy Commissioner → IC Commissioner
 ```
 
 Scripts use raw `playwright` (not `@playwright/test`) and launch a real, visible Microsoft Edge browser — they are not headless/CI-ready as-is.
@@ -13,7 +17,7 @@ Scripts use raw `playwright` (not `@playwright/test`) and launch a real, visible
 ## Getting it running on your machine
 
 1. **Install Node.js** (LTS) if you don't have it — [nodejs.org](https://nodejs.org).
-2. **Install a browser Playwright can drive** — the scripts currently launch Microsoft Edge via `channel: 'msedge'`, so Edge needs to be installed by default. If you'd rather use a different browser, edit the `playwright.chromium.launch({ channel: 'msedge', ... })` call in `action.js`/`navigations/*.js`: drop `channel: 'msedge'` entirely to use Playwright's bundled Chromium, set `channel: 'chrome'` for Google Chrome, or swap `chromium` for `firefox`/`webkit` for those browsers (run `npx playwright install` first if you switch to a browser Playwright manages itself, i.e. anything other than Edge/Chrome).
+2. **Install a browser Playwright can drive** — the scripts currently launch Microsoft Edge via `channel: 'msedge'`, so Edge needs to be installed by default. If you'd rather use a different browser, edit the `chromium.launch({ channel: 'msedge', ... })` call in `navigations/*.js`: drop `channel: 'msedge'` entirely to use Playwright's bundled Chromium, set `channel: 'chrome'` for Google Chrome, or swap `chromium` for `firefox`/`webkit` for those browsers (run `npx playwright install` first if you switch to a browser Playwright manages itself, i.e. anything other than Edge/Chrome).
 3. **Clone/pull this repo** and open a terminal in the project root.
 4. **Install dependencies:**
    ```bash
@@ -26,7 +30,7 @@ Scripts use raw `playwright` (not `@playwright/test`) and launch a real, visible
    ```bash
    node navigations/automated-certificate-of-authority-prelicensing-workflow.js
    ```
-   Edge will open visibly and drive itself through the workflow. When it hits a `page.pause()` (payment/scheduling or final commissioner approval), the Playwright inspector will open — complete that step manually in the browser, then click "Resume" in the inspector to let the script continue.
+   Edge will open visibly and drive itself through both phases. When it hits a `page.pause()` (document upload confirmation, fee payment, on-site date selection, or final commissioner approval), the Playwright inspector will open — complete that step manually in the browser, then click "Resume" in the inspector to let the script continue.
 
 If login fails for a specific actor, double check you used that actor's credentials against *their* portal (`STAFF_ENDPOINT` vs `CLIENT_ENDPOINT`) — credentials are not interchangeable across portals.
 
@@ -51,13 +55,13 @@ cp .env.example .env
 - `STAFF_ENDPOINT` / `CLIENT_ENDPOINT` / `ADMIN_ENDPOINT` are base portal URLs — scripts append `/login`.
 - Staff-side actors (division manager, action officer, supervisor, deputy commissioner, commissioner) share the single `PASSWORD` value.
 - `COMPANY_NAME` is used to locate the application row in staff-side tables.
+- `COMPANY_INCORPORATOR` selects an entry from the "List of Incorporators" upload menu during the application step — it must match the option text exactly as rendered in the live UI.
 - Each actor's credentials only work against their own portal — mixing them up will fail login.
 
 ## Running
 
 ```bash
-node navigations/automated-certificate-of-authority-prelicensing-workflow.js   # full end-to-end CoA workflow, all actors
-node navigate.js                                                                # standalone one-off AO review script
+node navigations/automated-certificate-of-authority-prelicensing-workflow.js   # full pre-licensing + evaluation pipeline, all actors
 ```
 
 There are no npm scripts defined — run the files directly with `node`.
@@ -67,22 +71,29 @@ There are no npm scripts defined — run the files directly with `node`.
 ## Project structure
 
 ```
-action.js            Shared library — one exported function per actor/stage step, plus login()/logout()
-navigate.js           Standalone, hardcoded one-off script (AO review flow) — not meant to be imported/generalized
-navigations/          Orchestration scripts that chain action.js steps across actors/portals
-samples/              Fixed PDF fixtures (01_–10_ + sample.pdf) uploaded during the application flow
+action_certificate_of_authority_pre-licensing.js   Pre-licensing phase — company admin apply/pay/schedule,
+                                                    division manager, action officer, supervisor, deputy
+                                                    commissioner, IC commissioner steps, plus login()/logout()
+action_certificate_of_authority_evaluation.js      Evaluation phase — evaluation officer, supervisor, division
+                                                    manager, deputy/IC commissioner approval steps, plus
+                                                    login()/logout()
+navigations/                                       Orchestration scripts that chain both action modules'
+                                                    steps across actors/portals
+samples/                                            Fixed PDF fixtures (01_–10_ + sample.pdf) uploaded
+                                                    during the application flow
 ```
 
-- **`action.js`** — literal, hardcoded Playwright locator chains from codegen/recording (e.g. `getByRole('button', { name: 'Approve and Continue' })`). Expect brittle, UI-text-dependent selectors, not abstracted page objects.
-- **`navigations/automated-certificate-of-authority-prelicensing-workflow.js`** — runs the entire pipeline in one process with a single shared `page`/`browser`. The generated application reference number (e.g. `LIC-2026-0364`) is captured via regex after submission and threaded as a plain argument into every subsequent actor call — there is no database/file-based state.
-- **`samples/`** — numbered PDFs matching required upload slots, plus `sample.pdf` as generic filler for less important slots. `company_admin_apply_for_certificate_of_authority` in `action.js` iterates this directory (sorted, excluding `sample.pdf`) to fill upload slots by position.
+- **`action_certificate_of_authority_pre-licensing.js`** / **`action_certificate_of_authority_evaluation.js`** — literal, hardcoded Playwright locator chains from codegen/recording (e.g. `getByRole('button', { name: 'Approve and Continue' })`). Expect brittle, UI-text-dependent selectors, not abstracted page objects. These were previously one combined `action.js`, since split by phase — pre-licensing (application through IC commissioner sign-off) vs. evaluation (the approved-evaluation-path re-approval chain that follows it).
+- **`navigations/automated-certificate-of-authority-prelicensing-workflow.js`** — runs both phases back-to-back in one process with a single shared `page`/`browser`. The generated application reference number (e.g. `LIC-2026-0434`) is captured via regex after submission and threaded as a plain argument into the pre-licensing calls that need it; the evaluation-phase calls instead re-locate the application by `COMPANY_NAME` on each staff page.
+- **`samples/`** — numbered PDFs matching required upload slots, plus `sample.pdf` as generic filler for less important slots. `company_admin_apply_for_certificate_of_authority` iterates this directory (sorted, excluding `sample.pdf`) to fill upload slots by position.
 
 ## Things to know before editing
 
 - **Upload-slot indexing is positional, not count-based.** `company_admin_apply_for_certificate_of_authority` snapshots `totalDocs` once, then indexes by `nth(buttonPointer)` even after sub-flows (ITR, NBI, CV, etc.) reveal more same-labeled `Upload` buttons — because buttons persist and don't relabel after a successful upload. Don't simplify this to count-based looping without re-verifying against the live UI.
 - **Two upload mechanisms coexist intentionally**: a page-level `filechooser` listener auto-fills native file dialogs with a generic PDF, alongside explicit `setInputFiles()` calls for slots needing a specific document.
 - **Wait strategy varies by function's age**, not by preference: later actor functions (supervisor/division-manager/commissioner) use hardcoded `waitForTimeout` calls because those pages are slow/animated; earlier ones use `waitFor({ state: 'visible' })`. Match whichever pattern the function you're editing already uses.
-- **`page.pause()` calls are intentional manual checkpoints**, not debugging leftovers — e.g. in `company_admin_pay_and_select_date` and `approve_the_pre_licensing`, for steps (payment/scheduling UI, final commissioner approval) not yet fully automated. Don't remove them without confirming that step is scripted through to completion.
+- **`page.pause()` calls are intentional manual checkpoints**, not debugging leftovers — active ones remain in `company_admin_apply_for_certificate_of_authority`, `company_pay_the_pre_licensing_fee`, `company_admin_select_date_for_on_site_evaluation`, and `approve_the_pre_licensing` (pre-licensing phase), and in `ic_commissioner_approve_the_evaluation` (evaluation phase), for steps not yet fully automated. Several other calls are commented out rather than removed — leave them as-is unless you've confirmed that step runs unattended end-to-end. Don't remove an active one without confirming that step is scripted through to completion.
 - If the live UI's upload-step layout changes, the loop bounds/index checks in `company_admin_apply_for_certificate_of_authority` **and** the `samples/` fixture set need to be revisited together.
+- `COMPANY_INCORPORATOR` is matched against live menu text (`getByRole('menuitem', { name: process.env.COMPANY_INCORPORATOR })`) — if the incorporator dropdown's labels change in the UI, this env var needs to be updated to match.
 
 See `CLAUDE.md` for the full internal reference used by Claude Code when working in this repo.

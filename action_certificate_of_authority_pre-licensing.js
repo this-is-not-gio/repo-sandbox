@@ -19,6 +19,9 @@ async function logout(page) {
 
 // Company Admin Apply for Certificate of Authority
 async function company_admin_apply_for_certificate_of_authority(page, companyEmail, companyPassword) {
+    
+    console.log('<!--Company Admin Applies for Certificate of Authority-->');
+    
     const sampleDir = path.join(__dirname, 'samples');
     const genericFile = path.join(sampleDir, 'sample.pdf');
     const businessPlanFile = path.join(sampleDir, '09_Business_Plan_Actuary_Signed.pdf');
@@ -27,17 +30,12 @@ async function company_admin_apply_for_certificate_of_authority(page, companyEma
         .filter(f => f !== 'sample.pdf')
         .sort();
 
-
-    page.on('filechooser', async (fileChooser) => {
-        console.log('Native file chooser triggered — auto-handling with genericFile');
-        await fileChooser.setFiles(genericFile);
-    });
-
     //Login
     await login(page, companyEmail, companyPassword);
-    
     // Navigate to Applications
     await page.getByRole('link', { name: 'Applications' }).click();
+    console.log('Delete existing applications if any before creating a new one');
+    await page.pause();
     await page.getByRole('link', { name: 'New Application' }).click();
     await page.getByRole('button', { name: 'Certificate of Authority —' }).click();
     await page.getByRole('link', { name: 'I have these documents' }).click();
@@ -53,34 +51,17 @@ async function company_admin_apply_for_certificate_of_authority(page, companyEma
         return path.join(sampleDir, files[fileIndex++]);
     };
 
-    // Total number of top-level document slots, captured once before any
-    // special flow reveals additional 'Upload'-named sub-buttons (ITR, NBI, CV, etc).
-    // Upload buttons don't disappear/relabel after a successful upload, so we must
-    // index by position (nth) rather than draining a shrinking count.
-    const totalDocs = await page.getByRole('button', { name: 'Upload' }).count();
-    let buttonPointer = 0;
+    for (let docIndex = 0; docIndex < 7; docIndex++) {
+        const file = nextFile();
+        page.once('filechooser', async (fileChooser) => {
+            await fileChooser.setFiles(file);
+        });
 
-    for (let docIndex = 0; docIndex < totalDocs; docIndex++) {
-        const uploadButtons = page.getByRole('button', { name: 'Upload' });
-        console.log(`docIndex: ${docIndex}, buttonPointer: ${buttonPointer}, fileIndex: ${fileIndex}`);
-        if (docIndex === 7) {
-            console.log('docIndex reached 7, stopping automation.');
-            break;
-        }
-
-        await uploadButtons.nth(buttonPointer).click();
-
-            const attachButton = page.getByRole('button', { name: 'Attach' });
-            const dropZoneButton = page.getByRole('button', { name: 'Upload file drop zone' });
-
-            if (await attachButton.isVisible().catch(() => false)) {
-                await attachButton.click();
-            } else if (await dropZoneButton.isVisible().catch(() => false)) {
-                await dropZoneButton.click();
-            }
-
-            await page.getByRole('button', { name: 'Choose File' }).setInputFiles(nextFile());
-            buttonPointer += 1;
+        await page.getByRole('button', { name: 'Upload' }).nth(docIndex).click();
+        await page.waitForTimeout(500);
+        await page.getByRole('button', { name: 'Attach' }).click();
+        await page.getByRole('button', { name: 'Choose File' }).setInputFiles(file);
+        await page.waitForTimeout(500); // Wait for the upload to complete before proceeding
     }
 
     await page.locator('div').filter({ hasText: /^List of IncorporatorsPDF formatMax 5mb per file0\/1 Filled$/ }).first().click()
@@ -121,13 +102,10 @@ async function company_admin_apply_for_certificate_of_authority(page, companyEma
     await page.getByRole('button', { name: 'Continue' }).first().click();
     await page.getByRole('button', { name: 'Submit for review' }).first().click();
 
-    // Capture the newly created application's reference number (e.g. LIC-2026-0364)
-    // so it can be passed into the next portal's automation (e.g. assignToAo).
     const referenceLocator = page.getByText(/LIC-\d{4}-\d+/).first();
     await referenceLocator.waitFor({ state: 'visible' });
     const referenceText = await referenceLocator.textContent();
     const applicationNumber = referenceText.match(/LIC-\d{4}-\d+/)[0];
-    console.log('Created application number:', applicationNumber);
 
     //await page.pause();
     await logout(page);
@@ -137,7 +115,7 @@ async function company_admin_apply_for_certificate_of_authority(page, companyEma
 
 //Division Manager Assign Application to Action Officer
 async function division_manager_assign_application_to_action_officer(page, dmEmail, dmPassword, referenceNumber) {
-
+    console.log('<!--Division Manager Assigns Application to Action Officer-->');
     //Login
     await login(page, dmEmail, dmPassword);
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
@@ -151,8 +129,8 @@ async function division_manager_assign_application_to_action_officer(page, dmEma
 }
 
 // Action Officer Review Application
-async function action_officer_review_application_and_requirements(page, aoEmail, aoPassword, companyName, referenceNumber) {
-
+async function action_officer_review_application_and_requirements(page, aoEmail, aoPassword, companyName,) {
+    console.log('<!--Action Officer Reviews Application and Requirements-->');
     //Login
     await login(page, aoEmail, aoPassword);
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
@@ -195,52 +173,80 @@ async function action_officer_review_application_and_requirements(page, aoEmail,
     
 }
 
-//SUpervisor Approve Application
+//Supervisor Approve Application
 async function supervisor_approve_the_review(page, spEmail, spPassword, companyName, referenceNumber){
+    console.log('<!--Supervisor Approves the Review-->');
     await login(page, spEmail, spPassword);
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
     await page.getByRole('link', { name: 'Applications' }).first().click();
     await page.getByRole('cell', { name: companyName }).first().click();
-    await page.getByRole('button', { name: 'Submit for Review' }).first().click();
-    await page.getByRole('button', { name: 'Next Week (Mon-Fri)' }).click();
-    await page.getByRole('button', { name: 'Enable Scheduling and Payment' }).click();
-    await page.getByRole('button', { name: 'Confirm Selected Schedule' }).click();
-    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Enable Payment' }).click();
+    await page.getByLabel('Approve Documents and Enable').getByRole('button', { name: 'Enable Payment' }).click();
+    await page.getByRole('button', { name: 'Ok' }).click();
     
     await logout(page);
     //await page.pause();
 }
 
-//Compnay Admin Select Date and Pay
-async function company_admin_pay_and_select_date(page, clientEmail, clientPassword, companyName, referenceNumber){
+//Company Admin Pays the pre-licensing fee and select a date for the pre-licensing evaluation
+async function company_pay_the_pre_licensing_fee(page, clientEmail, clientPassword, referenceNumber){
+    console.log('<!--Company Admin Pays the Pre Licensing Fee-->');
     await login(page, clientEmail, clientPassword);
-    await page.getByRole('link', { name: 'Applications' }).click();
+    await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
+    await page.getByRole('link', { name: 'Applications' }).first().click();
     await page.getByRole('cell', { name: referenceNumber }).click();
     await page.getByRole('button', { name: 'Proceed to Payment Request' }).click();
+    console.log('Company Admin Pays the Pre Licensing Fee, Please Check the Payment Request and Approve it, Please refresh the page after');
     await page.pause();
-    await page.locator('a').filter({ hasText: 'Applications' }).click();
-    await page.getByRole('cell', { name: referenceNumber }).click();
+
+    await logout(page);
+    //await page.pause();
+}
+
+//Supervisor Select Date Range for On-Site Evaluation
+async function supervisor_select_date_range_for_on_site_evaluation(page, spEmail, spPassword, companyName){
+    console.log('<!--Supervisor Select Date Range for On-Site Evaluation-->');
+    await login(page, spEmail, spPassword);
+    await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
+    await page.getByRole('link', { name: 'Applications' }).first().click();
+    await page.getByRole('cell', { name: companyName }).first().click();
+    await page.getByRole('button', { name: 'Next Week (Mon-Fri)' }).click();
+    await page.getByRole('button', { name: 'Submit Date Range to Client' }).click();
+    await page.getByRole('button', { name: 'Confirm Selected Schedule' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await logout(page);
+    //await page.pause();
+}
+
+//Company Admin Select Date for On-Site Evaluation
+async function company_admin_select_date_for_on_site_evaluation(page, clientEmail, clientPassword, referenceNumber){
+    console.log('<!--Company Admin Selects Date for On-Site Evaluation-->');
+    await login(page, clientEmail, clientPassword);
+    await page.getByRole('link', { name: 'Applications' }).click();
+    await page.getByRole('cell', { name: referenceNumber }).click();  
+    await page.getByRole('button', { name: 'Set Schedule' }).click();
+    console.log('Company Admin Selects Date for On-Site Evaluation, Please Check the Schedule and Confirm it');
     await page.pause();
     await page.getByRole('button', { name: 'Confirm schedule' }).click();
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-
-   
     
     await logout(page);
     //await page.pause();
 }
 
 //Supervisor Assign Evaluation Officer and submit thier review to Division Manager
-async function supervisor_assign_evaluation_officer_and_submit_review(page, spEmail, spPassword, companyName, referenceNumber){
+async function supervisor_assign_evaluation_officer_and_submit_review(page, spEmail, spPassword, companyName){
+    console.log('<!--Supervisor Assigns Evaluation Officer and Submit Review-->');
     await login(page, spEmail, spPassword);
 
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Applications' }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('cell', { name: companyName }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Assign' }).click();
+    console.log('Supervisor Assigns Action Officer and Supervisor for the On-Site Evaluation, Please Check the Assignments and Submit it');
     await page.getByRole('checkbox', { name: 'AJ AO Jamaine Action Officer' }).click();
     await page.getByRole('checkbox', { name: 'JS Jamaine Sueprvisor' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -255,15 +261,15 @@ async function supervisor_assign_evaluation_officer_and_submit_review(page, spEm
 }
 
 //Division Manager Approve Application and Submit review to Deputy Commissioner
-async function approve_and_submit_to_deputy_commissioner(page, dmEmail, dmPassword, companyName, referenceNumber){
+async function approve_and_submit_to_deputy_commissioner(page, dmEmail, dmPassword, companyName){
+    console.log('<!--Division Manager Approves the Review and Submit to Deputy Commissioner-->');
     await login(page, dmEmail, dmPassword);
-
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Applications' }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Assigned to Me' }).click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('cell', { name: companyName }).first().click();
     await page.getByRole('button', { name: 'Add E-Signature' }).click();
     await page.getByRole('button', { name: 'Add E-Signature' }).nth(1).click();
@@ -275,13 +281,14 @@ async function approve_and_submit_to_deputy_commissioner(page, dmEmail, dmPasswo
 }
 
 //Deputy Commissioner Approve Application and Submit review to IC Commissioner
-async function approve_and_submit_to_ic_commissioner(page, dcEmail, dcPassword, companyName, referenceNumber){
+async function approve_and_submit_to_ic_commissioner(page, dcEmail, dcPassword, companyName){
+    console.log('<!--Deputy Commissioner Approves the Review and Submit to IC Commissioner-->');
     await login(page, dcEmail, dcPassword);
 
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Applications' }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('cell', { name: companyName }).first().click();
     await page.getByRole('button', { name: 'Add E-Signature' }).click();
     await page.getByRole('button', { name: 'Add E-Signature' }).nth(1).click();
@@ -293,28 +300,40 @@ async function approve_and_submit_to_ic_commissioner(page, dcEmail, dcPassword, 
 }
 
 //IC Commissioner Approve Application and Complete the Pre Licensing Process
-async function approve_the_pre_licensing(page, icEmail, icPassword, companyName, referenceNumber){
+async function approve_the_pre_licensing(page, icEmail, icPassword, companyName){
+    console.log('<!--IC Commissioner Approves the Pre Licensing-->');
     await login(page, icEmail, icPassword); 
     await page.getByRole('link', { name: 'Applications' }).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Applications' }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('cell', { name: companyName }).first().click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Add E-Signature' }).first().click();
     await page.getByRole('button', { name: 'Add E-Signature' }).nth(2).click();
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Add E-Signature' }).click();
     await page.getByRole('button', { name: 'Add E-Signature' }).nth(1).click();
     await page.getByRole('button', { name: 'Approve' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
 
     await page.pause();
 }
 
 
-module.exports = { login, logout,  company_admin_apply_for_certificate_of_authority, division_manager_assign_application_to_action_officer, action_officer_review_application_and_requirements, supervisor_approve_the_review, company_admin_pay_and_select_date, supervisor_assign_evaluation_officer_and_submit_review, approve_and_submit_to_deputy_commissioner, approve_and_submit_to_ic_commissioner, approve_the_pre_licensing };
-//
-/* 
-    company_admin_apply_for_certificate_of_authority =   
-
-*/
+module.exports = { 
+    login, 
+    logout,  
+    company_admin_apply_for_certificate_of_authority, 
+    division_manager_assign_application_to_action_officer, 
+    action_officer_review_application_and_requirements, 
+    supervisor_approve_the_review, 
+    company_pay_the_pre_licensing_fee,
+    supervisor_select_date_range_for_on_site_evaluation, 
+    company_admin_select_date_for_on_site_evaluation,
+    supervisor_assign_evaluation_officer_and_submit_review, 
+    approve_and_submit_to_deputy_commissioner, 
+    approve_and_submit_to_ic_commissioner, 
+    approve_the_pre_licensing 
+};
