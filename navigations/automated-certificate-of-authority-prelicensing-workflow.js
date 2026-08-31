@@ -19,7 +19,12 @@ const {
     supervisor_approve_the_evaluation,
     division_manager_approve_the_evaluation,
     deputy_commissioner_approve_the_evaluation,
-    ic_commissioner_approve_the_evaluation
+    ic_commissioner_approve_the_evaluation,
+    evaluation_officer_disapprove_the_application,
+    supervisor_approve_the_disapproved_evaluation,
+    division_manager_approve_the_disapproved_evaluation,
+    deputy_commissioner_approve_the_disapproved_evaluation,
+    ic_commissioner_approve_the_disapproved_evaluation
 } = require('../action_certificate_of_authority_evaluation');
 
 (async () => {
@@ -67,20 +72,40 @@ const {
     /** 
      * Certificate of Authority Evaluation - Approved Evaluation Path Workflow
      */
+    // console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await evaluation_officer_approve_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await supervisor_approve_the_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await division_manager_approve_the_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await deputy_commissioner_approve_the_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await ic_commissioner_approve_the_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    /** 
+     * Certificate of Authority Evaluation - Disapproved Evaluation Path Workflow
+     */
     console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
+    
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await evaluation_officer_approve_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await evaluation_officer_disapprove_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await supervisor_approve_the_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await supervisor_approve_the_disapproved_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await division_manager_approve_the_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await division_manager_approve_the_disapproved_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await deputy_commissioner_approve_the_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await deputy_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await ic_commissioner_approve_the_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await ic_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
 })();
