@@ -26,6 +26,14 @@ const {
     deputy_commissioner_approve_the_disapproved_evaluation,
     ic_commissioner_approve_the_disapproved_evaluation
 } = require('../action_certificate_of_authority_evaluation');
+const {
+    company_pay_the_licensing_fee,
+    evaluation_officer_approve_the_application_licensing,
+    supervisor_approve_the_evaluation_licensing,
+    division_manager_approve_the_evaluation_licensing,
+    ic_commissioner_approve_the_evaluation_licensing,
+} = require('../action_certificate_of_authority_processing');
+
 
 (async () => {
     const browser = await chromium.launch({headless: false, channel: 'msedge'});
@@ -72,40 +80,59 @@ const {
     /** 
      * Certificate of Authority Evaluation - Approved Evaluation Path Workflow
      */
-    // console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
-    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    // await evaluation_officer_approve_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
+    await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    await evaluation_officer_approve_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
-    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    // await supervisor_approve_the_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    await supervisor_approve_the_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
-    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    // await division_manager_approve_the_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    await division_manager_approve_the_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
-    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    // await deputy_commissioner_approve_the_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    await deputy_commissioner_approve_the_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
-    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    // await ic_commissioner_approve_the_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    await ic_commissioner_approve_the_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     /** 
      * Certificate of Authority Evaluation - Disapproved Evaluation Path Workflow
      */
-    console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
+    // console.log('<!--Certificate of Authority Pre-Licensing Workflow-->');
     
-    await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await evaluation_officer_disapprove_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await evaluation_officer_disapprove_the_application(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await supervisor_approve_the_disapproved_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await division_manager_approve_the_disapproved_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await deputy_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    // await page.goto(process.env.STAFF_ENDPOINT + '/login');
+    // await ic_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+
+    /** 
+     * Certificate of Authority Processing
+     */
+    console.log('<!--Certificate of Authority Processing-->');
+    await page.goto(process.env.CLIENT_ENDPOINT + '/login');
+    await company_pay_the_licensing_fee(page, process.env.ACC_COMPANY_ADMIN_EMAIL, process.env.COMPANY_ADMIN_PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await supervisor_approve_the_disapproved_evaluation(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await evaluation_officer_approve_the_application_licensing(page, process.env.ACC_ACTION_OFFICER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await division_manager_approve_the_disapproved_evaluation(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await supervisor_approve_the_evaluation_licensing(page, process.env.ACC_SUPERVISOR_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await deputy_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_DEPUTY_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await division_manager_approve_the_evaluation_licensing(page, process.env.ACC_DIVISION_MANAGER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
     await page.goto(process.env.STAFF_ENDPOINT + '/login');
-    await ic_commissioner_approve_the_disapproved_evaluation(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
+    await ic_commissioner_approve_the_evaluation_licensing(page, process.env.ACC_COMMISSIONER_EMAIL, process.env.PASSWORD, process.env.COMPANY_NAME);
 
 })();

@@ -94,7 +94,7 @@ async function ic_commissioner_approve_the_evaluation(page, icCommissionerEmail,
     await page.getByRole('button', { name: 'Add E-Signature' }).click();
     await page.getByRole('button', { name: 'Add E-Signature' }).nth(1).click();
     await page.getByRole('button', { name: 'Approve' }).click();
-
+    
     await page.pause()
 }
 
